@@ -1,0 +1,47 @@
+// 利未記第八章：四幕。聖衣 → 膏油 → 承接聖職的羊 → 七天
+import { Actor, Beast, age, bg, carry, enter, fade, fly, gather, glint, later, look, me, people, play, room, setMood, title, toMarker, tween, tweenEnv, wait } from './kit.js';
+import { CLOSE, HIGH, MIDDLE, WIDE, beStill, both, chime, cut, every, harp, lead, light, low, step, tell } from './telling.js';
+import { ALTAR, INCENSE, LAMPSTAND, LAVER, MORNING, NIGHT_COURT, NOON, SUNSET, TABLE, approach, courtyard, highPriest, holyPlace, moses, offerUp, oilOn, sevenTimes, sons, starrySky, waveOffering } from './sanctuary.js';
+import { campfire } from './land.js';
+import { faceEveryone, israelites, skyHeight, vision } from './troupe.js';
+
+
+// ═════════ 一　聖衣 ═════════
+async function holyGarments() {
+  const court = courtyard({ ...MORNING }, { flame: 0.4, cloud: 0.9 }); setMood('light'); const leader = moses(21.4, -1.2), crowd = israelites(9, 1, { spacing: 1.2, spread: 1.2 }), elder = highPriest(23.4, -1, 'plain'), family = people([['nadab', 25, -1.5, 'ochre'], ['abihu', 26.2, -1.2, 'sky'], ['eleazar', 27.4, -1.5, 'moss'], ['ithamar', 28.6, -1.2, 'clay']], { sp: 2 }); family.forEach(son => { son.a.name = son.a.name; }); elder.face('side', true); leader.face('side'); faceEveryone(crowd, 'side'); faceEveryone(family, 'down');
+  enter(-4, 2.1, -10, 32, 4); await title(1); const pieces = [['robe', 5.4, 1.2], ['oiljar', 8.6, 1.9], ['breadbasket', 12, 1.2]].map(([art, x, z]) => new Actor(art === 'robe' ? 'garment' : art, x, z, { scale: 0.9 }));
+  await both(tell(1, 5, { 1: harp, 2: { '聖衣': chime, '膏油': () => play('splash'), '公牛': () => play('sheep'), '無酵餅': () => play('pop') }, 3: { '招聚會眾': step }, 4: { '會眾聚集': () => faceEveryone(crowd, 'side') }, 5: { '所吩咐當行的事': () => { leader.face('side', true); light(); } } }), gather(pieces, '把聖衣、膏油和餅帶去', thing => { bg(fly(thing, () => [me.p.x, me.p.y + 1.8, me.p.z], 0.5, 0.8).then(() => thing.remove())); }, 1.3)); await toMarker(18.6, 2, '帶到會幕門口'); look(23.6, MIDDLE, { turn: 'side' });
+  const basin = new Actor('washbasin', 22.4, 0.2); await tell(6, 6, { 6: { '用水洗': () => { play('splash'); [elder, ...family].forEach((person, index) => later(index * 0.25, () => glint(person.p.x, 2.2, person.p.z + 0.2, '#c8f0ff', 16))); } } });
+  const change = (kind, garb) => { elder.kind = kind; bg(elder.wear(garb, '#fff0c0')); play('rise'); glint(elder.p.x, 1.9, elder.p.z + 0.3, '#ffe9b0', 24); }, gem = vision([['garment', -2.6, 1], ['gem:gold', 0, 1], ['scepter', 2.4, 0.01]], 23.4, skyHeight(5.6, 4.6)); look(23.4, CLOSE, { turn: 'side' });
+  await tell(7, 9, { 7: { '內袍': () => { elder.kind = 'aaron'; bg(elder.wear('light', '#ffffff')); gem.only(0); chime(); }, '外袍': () => { bg(elder.wear('robeblue', '#a8c8ff')); chime(); }, '以弗得': () => play('star') }, 8: { '胸牌': () => { change('aaronpriest', 'robeblue'); gem.only(1); }, '烏陵': light }, 9: { '冠冕': () => { play('star'); glint(elder.p.x, 2.9, elder.p.z + 0.3, '#fff0b0', 26); }, '聖冠': () => { harp(); light(); }, '照耶和華': () => gem.hide() } }, { last: 2.4 }); basin.remove(); await fade(1, 1.4);
+}
+
+// ═════════ 二　膏油 ═════════
+async function anointingOil() {
+  const room = holyPlace({}, { lamps: 0, loaves: 12, burning: 0.2 }); setMood('light'); const leader = moses(1, -0.8); carry('anointinghorn', leader, 0.4, 0.9, { scale: 0.6, sink: 0 }); leader.face('side'); enter(-4, 1.9, -8, 26, 3.2); await title(2); leader.follow(-1.6); const things = [[LAMPSTAND, '燈臺'], [TABLE, '桌子'], [INCENSE, '香壇']].map(([x]) => ({ p: { x, z: 1.6 } }));
+  await both(tell(10, 10, { 10: { '膏油': () => play('splash'), '成聖': harp } }), gather(things, '陪摩西把帳幕裡的器具都抹上膏油', ({ p }, index) => { oilOn(p.x, 3.4, -2.6); light(); if (index === 0) room.light(7); if (p.x === INCENSE) room.smoke = 0.8; }, 1.4)); await wait(0.8);
+  const court = await cut(() => courtyard({ ...NOON }, { flame: 0.3, side: 'desert' }), [3, 2, -10, 30, 3.2], 9, WIDE, { ...HIGH }), { altar } = court, guide = moses(5.4, -0.8), elder = highPriest(18, -1), family = sons(20, -1.4); setMood('light'); carry('anointinghorn', guide, 0.4, 0.9, { scale: 0.6, sink: 0 }); guide.face('side'); elder.face('side', true); faceEveryone(family, 'side', true);
+  await tell(11, 11, { 11: { '彈了七次': () => { sevenTimes('彈膏油', ALTAR, altar.top + 0.6, -2.4); }, '洗濯盆': () => { bg(guide.go(13.6, -0.8)); look(13, WIDE, { ...HIGH }); later(1.2, () => oilOn(LAVER, 3.4, -2.4)); }, '成聖': light } }); look(18.6, CLOSE, { turn: 'side' }); bg(guide.go(16.6, -0.9));
+  await tell(12, 13, { 12: { '倒在亞倫的頭上': () => { oilOn(18, 3, -0.6, 60); harp(); elder.face('bow', true); }, '使他成聖': () => { light(); elder.face('down'); glint(18, 2.4, -0.6, '#fff0b0', 40); } }, 13: { '亞倫的兒子': () => { family.forEach((son, index) => { bg(son.go(19.6 + index * 1.15, -1.1)); }); look(20, MIDDLE, { turn: 'side' }); }, '內袍': () => every(family, 0.25, son => { bg(son.wear('light', '#ffffff')); play('pop'); }), '裹頭巾': chime } }, { last: 2.4 }); await fade(1, 1.4);
+}
+
+// ═════════ 三　承接聖職的羊 ═════════
+async function ramOfOrdination() {
+  const court = courtyard({ ...MORNING }, { flame: 0.5, side: 'camp' }), { altar } = court; setMood('hold'); const leader = moses(10.6, -1), elder = highPriest(1.4, -0.8), family = sons(-3.4, -1.3); faceEveryone([elder, ...family], 'side'); leader.face('side', true); const bull = lead('ox', -9, 0.6, { behind: -2.4 }); enter(-6.4, 2.1, -14, 30, 3.4); await title(3);
+  await both(toMarker(0.6, 2.1, '把公牛牽到亞倫面前'), tell(14, 14, { 14: { '公牛來': () => play('sheep') } })); look(7, WIDE, { ...HIGH }); await approach(bull, elder); every(family, 0.15, (son, index) => bg(son.go(1.6 - index * 0.9, -1 - (index % 2) * 0.5)));
+  await tell(15, 17, { 15: { '宰了公牛': () => offerUp(altar, bull), '四角的周圍': () => altar.mark(), '壇就潔淨了': light }, 16: { '燒在壇上': () => { bg(altar.burn(1, 1)); altar.fragrance(6); } }, 17: { '燒在營外': step } });
+  const ram = new Beast('ram', -8, 0.4, { sp: 4.6 }); bg(ram.go(5.2, 0)); await tell(18, 21, { 18: { '按手': () => { glint(5.4, 2, 0.2, '#ffe9b0', 14); chime(); } }, 19: { '宰了公羊': () => offerUp(altar, ram), '灑在壇的周圍': () => altar.mark() }, 20: { '都燒了': () => bg(altar.burn(1, 1)) }, 21: { '用水洗': () => { play('splash'); glint(LAVER, 3, -2.6, '#c8f0ff', 16); }, '馨香': () => altar.fragrance(8, 1.4) } });
+  bg(tweenEnv({ ...NOON }, 6)); const second = new Beast('ram', -8, 0.4, { sp: 4.6 }); bg(second.go(5.2, 0)); look(3.6, MIDDLE, { turn: 'side' }); leader.rest = ['side', true]; bg(leader.go(6.8, -0.8));
+  await tell(22, 24, { 22: { '第二隻': () => play('sheep'), '按手': () => { glint(5.4, 2, 0.2, '#ffe9b0', 14); chime(); } }, 23: { '宰了羊': () => { play('low'); glint(5.2, 1.6, 0.2, '#ffe9c0', 30); bg(tween(1.4, t => { second.a.u.uBirth.value = Math.max(0.001, 1 - t); }).then(() => { second.a.mesh.visible = false; })); altar.fragrance(5); }, '右耳垂上': () => { glint(elder.p.x - 0.3, 2.5, elder.p.z + 0.3, '#ffb090', 8); play('star'); }, '右手的大拇指': () => { glint(elder.p.x - 0.4, 1.8, elder.p.z + 0.3, '#ffb090', 8); play('star'); }, '右腳的大拇指': () => { glint(elder.p.x - 0.2, 0.9, elder.p.z + 0.3, '#ffb090', 8); play('star'); } }, 24: { '亞倫的兒子來': () => every(family, 0.3, son => { glint(son.p.x, 2.3, son.p.z + 0.3, '#ffb090', 8); play('star'); }), '周圍': () => altar.mark() } });
+  const loads = [elder, ...family].map(person => carry('bread', person, 0.36, 0.9, { scale: 0.56, sink: 0, birth: 0.001 })); bg(tweenEnv({ ...SUNSET }, 14)); await tell(25, 30, { 25: { '取脂油': () => altar.fragrance(4) }, 26: { '筐子裡': () => { loads.forEach(load => bg(load.birth(0.5))); play('pop'); } }, 27: { '亞倫的手上': chime, '搖一搖': () => { loads.forEach(load => bg(waveOffering(load))); light(); } }, 28: { '燒在壇上': () => { loads.forEach(load => load.drop()); look(8, WIDE, { ...HIGH }); bg(altar.burn(1, 1)); altar.fragrance(8, 1.4); } }, 29: { '搖一搖': () => { leader.load = carry('breadbasket', leader, 0.36, 0.9, { scale: 0.5, sink: 0 }); bg(waveOffering(leader.load)); harp(); } }, 30: { '彈在亞倫': () => { every([elder, ...family], 0.2, person => { glint(person.p.x, 2, person.p.z + 0.3, '#ffd860', 14); play('star'); }); }, '一同成聖': () => { light(); harp(); } } }, { last: 2.4 }); await fade(1, 1.4);
+}
+
+// ═════════ 四　七天 ═════════
+async function sevenDays() {
+  const court = courtyard({ ...SUNSET }, { flame: 0.5, cloud: 0.9, heat: 0.4 }); setMood('rest'); const leader = moses(16.8, -1), elder = highPriest(20.2, -0.7), family = sons(21.8, -1.1); campfire(18.6, 0.4, 0.8); new Actor('pot', 18.6, 0.3, { scale: 0.7, y: 1.1 }); elder.face('side', true); faceEveryone(family, 'side', true); leader.face('side'); starrySky(20, 140); enter(8, 2, 0, 32, 3.6); await title(4);
+  await both(tell(31, 32, { 31: { '煮在會幕門口': () => play('fire'), '筐子裡的餅': () => play('pop'), '亞倫和他兒子要吃': chime }, 32: { '用火焚燒': () => play('fire') } }), toMarker(16.4, 2, '走到會幕門口的火旁')); look(20.6, MIDDLE, { turn: 'side' });
+  await tell(33, 33, { 33: { '不可出會幕的門': low, '七天承接聖職': chime } }); let day = 0; const seen = progress => { const now = Math.min(7, 1 + Math.floor(progress * 7)); if (now !== day) { day = now; age('第', day, '天'); play('star'); bg(tweenEnv(day % 2 ? { ...NIGHT_COURT } : { ...MORNING }, 0.7)); bg(court.column.morph(day % 2 ? 1 : 0, 0.7)); } }; look(20.6, WIDE, { ...HIGH, turn: 'side' }); await beStill(9, '安靜地守在會幕門口七天', seen); age();
+  await tell(34, 36, { 34: { '贖罪': light }, 35: { '晝夜住在': harp, '免得你們死亡': low }, 36: { '一切事': () => { light(); [elder, ...family].forEach(person => person.face('bow')); bg(court.shine(1.4)); } } }, { last: 3 }); await fade(1, 1.6);
+}
+
+export const SCENES = [holyGarments, anointingOil, ramOfOrdination, sevenDays];
