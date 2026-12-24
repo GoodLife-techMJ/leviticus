@@ -8,6 +8,7 @@ import { CHAPTERS, chapter, playFrom } from './chapters.js';
 import { openingScene, leave } from './opening.js';
 import { BOOK } from './book.js';
 import { GLYPHS } from './glyphs.js';
+import { linkVolumes, showNextVolume } from './volumes.js';
 
 const $ = id => document.getElementById(id), KEY = BOOK.saveKey;
 let save = {}; try { save = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { }
@@ -30,7 +31,7 @@ S.onName = () => store();
 S.onDay = d => { if (d <= S.ch.parts.length) { save.at = [S.ch.num, d]; store(); } hud(); };
 S.onEnd = () => {
   const next = CHAPTERS[S.ch.num]; const isLastChapter = S.ch.num === BOOK.chapterCount; $('finh').textContent = isLastChapter ? `${BOOK.name}　完` : `${S.ch.cn}　完`; $('finline').textContent = godText(S.ch.end); $('fintext').textContent = `讀${S.ch.cn}全文`; $('again').onclick = () => start(S.ch.num, 1);
-  $('next').hidden = !next; if (next) { $('next').textContent = `走進${next.cn}　${next.title}`; $('next').onclick = () => start(next.num, 1); } else save.at = null; $('finmore').hidden = !!next; $('finmore').textContent = isLastChapter ? BOOK.closing : `第${cnNum(S.ch.num + 1)}章的場景還沒有製作`; store();
+  $('next').hidden = !next; if (next) { $('next').textContent = `走進${next.cn}　${next.title}`; $('next').onclick = () => start(next.num, 1); } else save.at = null; $('finmore').hidden = !!next; showNextVolume(isLastChapter); $('finmore').textContent = isLastChapter ? BOOK.closing : `第${cnNum(S.ch.num + 1)}章的場景還沒有製作`; store();
   $('fin').hidden = false; document.body.dataset.mode = 'end'; rig.reserve = innerHeight - $('finh').getBoundingClientRect().top; // 結尾畫面也讓出人物
 };
 function start(c, part = 1) { document.activeElement?.blur(); unlock(); leave(); document.body.dataset.mode = 'play'; $('book').close?.(); G.paused = false; playFrom(c, part); }
@@ -44,7 +45,7 @@ function home() {
   const L = $('chs'), topOf = button => button.offsetTop - L.children[0].offsetTop; more = () => { const n = [...L.children].filter(b => topOf(b) + b.offsetHeight * 0.6 > L.scrollTop + L.clientHeight).length; L.style.setProperty('--z', n > 0 ? 0.15 : 1); L.style.setProperty('--a', L.scrollTop > 4 ? 0.15 : 1); $('chmore').hidden = L.scrollHeight - L.clientHeight < 7; $('chmore').textContent = n ? `▼ 往下滑，還有 ${n} 章` : '▲ 往上滑，看前面幾章'; }; L.onscroll = more; const seek = () => { const cur = L.children[(save.at?.[0] || 1) - 1]; if (cur) L.scrollTop = Math.max(0, topOf(cur) - 4); more(); }; seek(); listRO?.disconnect(); listRO = new ResizeObserver(seek); listRO.observe(L); // 章數多了就上下滑，先捲到上次走到的那一章
   const [c, p] = save.at || [], on = chapter(c)?.parts[p - 1]; $('resume').hidden = !(on && (p > 1)); if (on) { $('resume').textContent = `繼續：${on.cn}`; $('resume').onclick = () => start(c, p); } bg(opening.enter()); // 版面排好了，場景才知道書名能放哪裡
 }
-$('companion').textContent = BOOK.companion.label; $('companion').href = BOOK.companion.url; $('fintext').onclick = openBook; $('goHome').onclick = home; $('cover').onclick = enter; $('back').onclick = cover;
+linkVolumes(BOOK.id); $('fintext').onclick = openBook; $('goHome').onclick = home; $('cover').onclick = enter; $('back').onclick = cover;
 $('open').onclick = $('open2').onclick = openBook; $('close').onclick = () => $('book').close(); $('book').addEventListener('close', () => { G.paused = false; setTimeout(() => $('open').blur()); });
 $('book').addEventListener('click', e => { if (e.target === $('book')) $('book').close(); });
 let tab = 1;
